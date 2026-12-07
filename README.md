@@ -1,102 +1,152 @@
-# LIFTR web app
+<div align="center">
 
-Your best friend in quitting smoking. A phone-first web app you can host on Vercel for free.
+<img src="assets/logo.png" alt="LIFTR" width="120">
 
-## Put it online (about 5 minutes)
+# LIFTR
 
-**Option A: drag and drop (no code tools)**
-1. Unzip this folder.
-2. Make a free GitHub account, create a new repository and upload everything in this folder (keep the folder structure).
-3. Go to vercel.com, sign in with GitHub, click **Add New → Project**, pick the repository.
-4. Framework preset: **Other**. Leave the build settings empty. Click **Deploy**.
+**Your best friend in quitting smoking.**
 
-**Option B: from a terminal**
+Pick a friend, set your pace, and keep your reason close.
+
+[**Open the app →**](https://liftr-web-five.vercel.app) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Run it](#run-it-locally) &nbsp;·&nbsp; [Deploy](#deploy) &nbsp;·&nbsp; [Privacy](#privacy-and-safety)
+
+[![Tests](https://github.com/Auraflow26/liftr/actions/workflows/test.yml/badge.svg)](https://github.com/Auraflow26/liftr/actions/workflows/test.yml)
+![Platform](https://img.shields.io/badge/platform-web%20%7C%20PWA-6650B0)
+![Hosting](https://img.shields.io/badge/hosted%20on-Vercel-0A0E24)
+
+</div>
+
+<p align="center">
+  <img src="docs/screenshots/welcome.png" alt="Welcome screen" width="200">
+  <img src="docs/screenshots/home.png" alt="Home: your reason, today's count and a check-in" width="200">
+  <img src="docs/screenshots/craving.png" alt="Craving help: breathe with your friend and remember why" width="200">
+  <img src="docs/screenshots/progress.png" alt="Progress: LIFTR Score, money saved and the last 7 days" width="200">
+</p>
+
+<p align="center"><sub>Screens from the built-in demo. Alex, Mia and every number shown are sample data.</sub></p>
+
+## About
+
+LIFTR helps people cut down and quit cigarettes, vapes and nicotine pouches. It's built for the moment a craving hits: one tap opens a breathing exercise with your chosen friend, your own reason for quitting, and an AI coach that knows your toughest times.
+
+It runs in the browser and installs to the phone's Home Screen like an app. There are no accounts, and logs stay on the phone.
+
+## Features
+
+| | |
+|---|---|
+| **One-tap logging** | Log a cigarette, vape or pouch in one tap, then tag what set it off. No judgment, and a slip never resets your progress. |
+| **Craving help** | A one-minute guided breather with your friend, your reason for quitting, and quick ideas when the urge won't pass. |
+| **AI coach** | A friend who knows your pace, triggers and toughest time of day. Short, warm replies. Never gives medical doses, and points to 988 or 911 in a crisis. |
+| **LIFTR Score** | 300 to 850, built 70% from your last 3 months and 30% from day one, so steady progress counts and one slip only nudges it. |
+| **Money saved** | What you've kept in your pocket since day one. |
+| **Circle** | Invite supporters by iMessage. They write you a note that comes back when you need it. No app or account for them. |
+| **Phone alerts** | Optional nudges just before your toughest times, sent as push alerts at your local time. Private mode keeps the wording neutral. |
+| **Night out** | Set a limit before you go, count as you go, and check in the next morning. |
+| **LIFTR Care** | A preview of booking a 20-minute video visit with a clinician, plus free help: 1-800-QUIT-NOW and 988. |
+
+## How it works
+
 ```
-npx vercel          # first time: answer the questions, preview link
-npx vercel --prod   # live link
+Phone (browser / Home Screen app)              Vercel
+┌──────────────────────────────────┐         ┌───────────────────────────────┐
+│ index.html, styles.css, js/       │         │ api/coach.js     → Anthropic  │
+│ Logs, score, notes: localStorage  │ ──────▶ │ api/vote.js      → Upstash    │
+│ Photo / video reminder: IndexedDB │         │ api/push.js      → Upstash    │
+│ sw.js shows push alerts           │ ◀────── │ api/push-cron.js (every 15 m) │
+└──────────────────────────────────┘         └───────────────────────────────┘
 ```
 
-You get a link like `liftr-yourname.vercel.app`. Open it on your phone, tap **Share → Add to Home Screen**, and it works like an app.
+No build step. The app is plain HTML, CSS and ES modules. The server is four small Vercel functions.
 
-Tip: for the nicest link previews in iMessage, open `index.html` and change `content="assets/og.jpg"` to your full link, like `https://liftr-yourname.vercel.app/assets/og.jpg`.
+## Run it locally
 
-## Turn on the AI coach (optional)
+You need Node 20 or newer.
 
-The Coach tab is your friend as an AI coach. Without a key, it still answers with built-in replies.
+```sh
+git clone https://github.com/Auraflow26/liftr.git
+cd liftr
+npm install
+npx vercel dev          # serves the app and the api/ functions
+```
 
-1. Get an API key at console.anthropic.com (set a monthly spend limit there).
-2. In Vercel: **Project → Settings → Environment Variables**, add `ANTHROPIC_API_KEY` = your key.
-3. Redeploy (Deployments → ⋯ → Redeploy).
+Open the printed address and tap **Explore a demo** to load six weeks of sample data. Without any keys, everything works except the live AI coach (it falls back to built-in replies), vote storage and phone alerts.
 
-Optional settings: `COACH_MODEL` (default `claude-haiku-5-5`) and `ANTHROPIC_VERSION` (default `2026-10-21`).
-The key stays on the server. The app never shows it.
+Run the tests:
 
-## Count the LIFTR Care votes (optional)
+```sh
+npm test
+```
 
-"Talk to a professional" opens a booking preview, then asks "Interested in LIFTR Care?" with Yes / No. To count the answers:
+## Deploy
 
-1. In Vercel: **Project → Storage → Create Database → Upstash for Redis** (free plan), then **Connect** it to this project.
-2. **Settings → Environment Variables**: add `VOTES_KEY` = any password you choose.
-3. Redeploy.
-4. See the results any time: `https://your-link.vercel.app/api/vote?key=YOUR_PASSWORD`
-   You get something like `{"yes": 12, "no": 3, "total": 15, "yesShare": "80%"}`.
+```sh
+npx vercel --prod
+```
 
-Each phone counts once, and changing an answer replaces it. Votes are anonymous. Before storage is connected, each vote still shows in **Vercel → Logs** as `care_vote`.
+Then add these in **Vercel → Project → Settings → Environment Variables** and redeploy. Copy [`.env.example`](.env.example) for a local `.env`. Never commit real keys.
 
-## Brand colors (from the LIFTR pitch deck)
+| Variable | Needed for | Notes |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | AI coach | Set a monthly spend limit in the Anthropic console. |
+| `COACH_MODEL` | AI coach | Optional. Default `claude-haiku-5-5`. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone alerts | Make a pair with `npx web-push generate-vapid-keys`. |
+| `CRON_SECRET` | Phone alerts | Any long random string. Vercel sends it to the cron job. |
+| `VAPID_SUBJECT` | Phone alerts | Optional. Default `mailto:contact@liftr.world`. |
+| `VOTES_KEY` | LIFTR Care votes | Password for reading totals at `/api/vote?key=…`. |
+| Upstash Redis | Votes and alerts | **Storage → Create Database → Upstash for Redis**, then connect it to the project. |
 
-| Color | Hex | Used for |
+Phone alerts run on a 15-minute Vercel Cron schedule (see [`vercel.json`](vercel.json)), which needs the Vercel Pro plan. On iPhone, alerts work after **Share → Add to Home Screen** (iOS 16.4 or newer).
+
+## Project structure
+
+```
+index.html, styles.css    the page and the design system (brand colours at the top)
+manifest.webmanifest      Home Screen app settings
+sw.js                     service worker for push alerts
+js/
+  app.js                  router and event wiring
+  onboarding.js           welcome, sign-up steps, supporter pages
+  screens.js              Home, Log, Craving help, Coach, Progress
+  screens2.js             Circle, Check-ins, LIFTR Care, Night out, Settings
+  state.js                limits, money saved, LIFTR Score, patterns
+  push.js                 phone alert sign-up
+  coach.js, charts.js, media.js, ui.js, config.js
+api/
+  coach.js                AI coach (Anthropic)
+  vote.js                 LIFTR Care interest votes
+  push.js, push-cron.js   phone alerts
+  _schedule.js, _redis.js shared helpers (not routes)
+test/                     node --test suites
+assets/                   friends, city scenes, icons, fonts
+```
+
+## Brand
+
+| Colour | Hex | Used for |
 |---|---|---|
 | LIFTR purple | `#6650B0` | Buttons, active tab, highlights |
-| Deep purple | `#513F90` | Pressed states, pill ends |
+| Deep purple | `#513F90` | Pressed states |
 | LIFTR blue | `#2E7AD2` | End of the brand gradient |
 | Ink | `#0A0E24` | Text |
 | Navy | `#0B0F24` | LIFTR Care, night cards |
 | Lavender | `#F3F1F9` | Cards |
 | Lilac line | `#D4CEE9` | Borders |
 
-They live at the top of `styles.css`. The town pictures are in `assets/city/`.
+Type is DM Sans (SIL Open Font License, `assets/fonts/OFL.txt`).
 
-## Good to know
+## Privacy and safety
 
-| Topic | How it works now |
-|---|---|
-| User data | Logs are saved on each person's own phone (no accounts). Coach messages (with the name, reason and today's count) go to the server and to Anthropic to get a reply. Phone alert times go to the server if alerts are turned on. Clearing the browser deletes the rest. Settings has "Download my data". |
-| Photo / video reminder | Stays on the phone. Never uploaded. |
-| Inviting a supporter | Sends an iMessage with a link. They write one note, it comes back to you by iMessage, you tap **Save**. No app or account for them. |
-| iPhone home-screen app | iPhone keeps home-screen apps separate from Safari. If a note link opens in Safari, tap **Copy note**, then in LIFTR go to **Circle → Paste a note**. |
-| Reminders before tough times | Added to the phone's calendar (max 2 a week). Real push alerts need a server and a database, a good next step. |
-| LIFTR Care | A booking preview, then a Yes / No interest vote (see above). "How LIFTR Care works" explains the service. Free help links: 1-800-QUIT-NOW and 988. |
-| Demo | "Explore a demo" on the first screen loads 6 weeks of sample data. |
+- **On the phone only:** logs, score, notes from supporters, and the photo or video reminder.
+- **Sent to the server:** coach messages, with the name, reason and today's count, go to Vercel and Anthropic to get a reply. Phone alert times and wording go to Vercel if alerts are turned on. LIFTR Care votes are anonymous.
+- LIFTR is a support tool, not medical care. The coach never gives medication doses, and the app always shows 911, 988 and 1-800-QUIT-NOW.
+- Before launching to real users, a medical advisor should review the coach rules in `api/coach.js` and the wording in `js/config.js`.
 
-## Before you launch to real users
+See [SECURITY.md](SECURITY.md) to report a problem.
 
-- Have your medical advisor review the wording in `js/config.js` (the patch answer) and the coach rules in `api/coach.js`.
-- Change the Care email or status in `js/config.js` if needed.
-- LIFTR is a support tool, not medical care. Keep the 911 and 988 lines in place.
+## Team
 
-## Files
+- **Jacky Kijwattanapong:** product, design and research
+- **Mo Talebi:** engineering
 
-- `index.html`, `styles.css`: the page and the design system
-- `js/app.js`: screen switching
-- `js/onboarding.js`: welcome, the 3 sign-up steps, the supporter pages
-- `js/screens.js`: Home, Log, Craving help, Coach, Progress
-- `js/screens2.js`: Circle, Check-ins, LIFTR Care, Night out, Settings
-- `js/state.js`: limits, money saved, LIFTR Score, patterns
-- `api/coach.js`: the AI coach (runs on Vercel)
-- `api/vote.js`: counts the LIFTR Care interest votes (runs on Vercel)
-- `assets/`: friends, logo, icons
-
-## Phone alerts (push reminders)
-
-Check-ins → **Phone alerts → Turn on** sends the nudges shown above as real alerts, so no calendar file is needed.
-
-- **iPhone:** works only after **Share → Add to Home Screen** (iOS 16.4 or newer), opened from the Home Screen icon.
-- **What leaves the phone:** only the reminder times, their wording (neutral words in private mode), the phone's time zone and its push address. Logs stay on the phone.
-- **Setup in Vercel** (Settings → Environment Variables), then redeploy:
-  - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: make a pair with `npx web-push generate-vapid-keys`.
-  - `CRON_SECRET`: any long random string. Vercel sends it to `/api/push-cron`.
-  - Optional `VAPID_SUBJECT` (default `mailto:contact@liftr.world`).
-  - Upstash Redis connected (same database as the votes).
-- **Timing:** `vercel.json` runs `/api/push-cron` every 15 minutes, so an alert arrives within 15 minutes after its time. Cron jobs this frequent need the Vercel Pro plan; the Hobby plan only allows once a day.
-- Run the scheduler tests with `npm test`.
+Built for the Gen AI course, NYU, Fall 2026.

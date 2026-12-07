@@ -1,7 +1,7 @@
 {
   "name": "liftr-web",
   "private": true,
-  "description": "LIFTR web app. Static files plus Vercel functions in api/.",
+  "description": "LIFTR: your best friend in quitting smoking. A phone-first web app with an AI coach.",
   "scripts": {
     "test": "node --test test/*.test.js"
   },
@@ -10,5 +10,10 @@
   },
   "dependencies": {
     "web-push": "^3.6.7"
+  },
+  "homepage": "https://liftr-web-five.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Auraflow26/liftr.git"
   }
 }
