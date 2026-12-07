@@ -226,7 +226,7 @@ actions.aiLater = () => { S.seen = { ...(S.seen || {}), ai: dayKey() }; save(); 
 actions.feel = (el) => {
   const v = el.dataset.v;
   S.feelings.push({ t: new Date().toISOString(), v });
-  S.days[dayKey()] = S.days[dayKey()] || true;
+  // A check-in is not a smoke-free day: only logs or "Mark smoke-free" count toward score and money saved.
   save();
   if (v === 'craving') { go('craving'); return; }
   toast(v === 'good' ? `Love that. ${friendName()} is proud of you.` : `Thanks for checking in. ${friendName()} is here.`);
@@ -481,7 +481,7 @@ actions.breathe = () => {
   breathTimer = setInterval(step, 1000);
 };
 actions.cravingGone = () => {
-  S.wins = (S.wins || 0) + 1; S.days[dayKey()] = S.days[dayKey()] || true; save();
+  S.wins = (S.wins || 0) + 1; save();
   closeSheet(); toast(`Craving beaten! That’s ${S.wins} so far.`);
 };
 actions.cravingStill = () => {

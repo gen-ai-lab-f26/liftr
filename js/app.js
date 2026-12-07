@@ -4,6 +4,7 @@ import { setRender, go, closeSheet, sheetOpen } from './ui.js';
 import * as onboarding from './onboarding.js';
 import * as main from './screens.js';
 import * as more from './screens2.js';
+import { registerSW } from './push.js';
 
 const screens = { ...onboarding.screens, ...main.screens, ...more.screens };
 const actions = { ...onboarding.actions, ...main.actions, ...more.actions };
@@ -23,7 +24,7 @@ function render(keepScroll = false) {
   const { path, params } = parse();
   if (!S.onboarded && !OPEN.includes(path)) { location.replace('#/welcome'); return; }
   if (S.onboarded && (path === '' || path === 'welcome')) { location.replace('#/home'); return; }
-  const view = screens[path] || screens.home;
+  const view = Object.hasOwn(screens, path) ? screens[path] : screens.home;
   const y = window.scrollY;
   const changed = current !== path;
   if (changed && sheetOpen()) closeSheet();
@@ -76,3 +77,4 @@ window.addEventListener('storage', (e) => { if (e.key === 'liftr.v1') location.r
 
 render();
 save();
+registerSW();

@@ -1,0 +1,14 @@
+{
+  "name": "liftr-web",
+  "private": true,
+  "description": "LIFTR web app. Static files plus Vercel functions in api/.",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}

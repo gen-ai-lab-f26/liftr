@@ -445,7 +445,7 @@ screens.note = (params) => {
     return `
 <main class="screen no-nav">
   <img class="logo" src="assets/logo.png" alt="LIFTR">
-  <h1 class="t-h1">${esc(String(n.from).slice(0, 20))} sent you a note</h1>
+  <h1 class="t-h1">${esc(String(n.from || 'A friend').slice(0, 20))} sent you a note</h1>
   <div class="card"><p class="t-body" style="font-size:18px;font-weight:600">“${esc(String(n.text).slice(0, 200))}”</p></div>
   <div class="card white">
     <b style="font-size:16px">Using LIFTR from your home screen?</b>
@@ -460,7 +460,7 @@ screens.note = (params) => {
 <main class="screen no-nav">
   ${''}<div class="back-row"><button class="icon-btn" data-go="home" aria-label="Home">${icon('back', 20, 2.2)}</button><span style="flex:1"></span></div>
   <div class="friend-stage" style="height:240px">${scene('great')}${friendImg(S.friend.id, 'great', 212)}</div>
-  <h1 class="t-h1">${esc(String(n.from).slice(0, 20))} sent you a note</h1>
+  <h1 class="t-h1">${esc(String(n.from || 'A friend').slice(0, 20))} sent you a note</h1>
   <div class="card"><p class="t-body" style="font-size:18px;font-weight:600">“${esc(String(n.text).slice(0, 200))}”</p></div>
   <div class="bottom-bar">${saved ? '<button class="btn soft" data-go="circle">Saved. See your circle</button>' : `<button class="btn" data-act="saveNote" data-d="${esc(params.get('d'))}">Save to my circle</button>`}</div>
 </main>`;
@@ -475,7 +475,7 @@ export function addNote(n) {
   if (!S.notes.some((x) => x.id === n.id)) S.notes.unshift({ id: n.id, from: String(n.from || 'A friend').slice(0, 20), text: String(n.text).slice(0, 200), at: new Date().toISOString(), fresh: true });
   const person = S.circle.find((p) => p.id === n.i) || S.circle.find((p) => p.name.toLowerCase() === String(n.from).toLowerCase());
   if (person) person.status = 'note';
-  else S.circle.push({ id: n.i || `c${Date.now()}`, name: String(n.from || 'A friend').slice(0, 20), relation: 'Friend', status: 'note', at: new Date().toISOString() });
+  else S.circle.push({ id: (typeof n.i === 'string' && /^[a-z0-9]{1,24}$/i.test(n.i)) ? n.i : `c${Date.now()}`, name: String(n.from || 'A friend').slice(0, 20), relation: 'Friend', status: 'note', at: new Date().toISOString() });
   save();
   return true;
 }

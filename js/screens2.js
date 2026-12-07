@@ -11,6 +11,7 @@ import { ring } from './charts.js';
 import { clearMedia } from './media.js';
 import { beginEdit, addNote } from './onboarding.js';
 import { CONFIG } from './config.js';
+import { pushSupported, pushState, enablePush, disablePush } from './push.js';
 
 export const screens = {};
 export const actions = {};
@@ -58,7 +59,7 @@ screens.circle = () => {
       <span class="ico" style="font-weight:700;font-size:16px">${esc(p.name.charAt(0).toUpperCase())}</span>
       <span class="txt"><b>${esc(p.name)}</b><span>${esc(p.relation)}</span></span>
       ${status(p)}
-      ${p.status !== 'note' ? `<button class="icon-btn" data-act="resendInvite" data-id="${p.id}" aria-label="Send again to ${esc(p.name)}" style="width:38px;height:38px">${icon('send', 16, 2)}</button>` : ''}
+      ${p.status !== 'note' ? `<button class="icon-btn" data-act="resendInvite" data-id="${esc(p.id)}" aria-label="Send again to ${esc(p.name)}" style="width:38px;height:38px">${icon('send', 16, 2)}</button>` : ''}
     </div>`).join('')}
   </div>` : ''}
 
@@ -208,6 +209,7 @@ screens.checkins = () => {
       <button class="btn xs" data-act="addReminder" data-id="${s.id}">${icon('calendar', 15, 2)}Add</button>
     </div>`).join('')}
     <p class="t-sm">${S.profile.private ? 'Private mode is on: reminders use neutral words.' : 'Reminders can say what they’re for. Turn on private mode in settings.'}</p>
+    ${pushCard()}
   </section>
 
   <section class="card" aria-label="How often">
@@ -243,6 +245,37 @@ actions.addReminder = (el) => {
   downloadICS({ title: s.title, note: s.note, start, byday: s.byday, freq: s.freq || 'WEEKLY', id: s.id });
   S.reminders = [...new Set([...(S.reminders || []), s.id])]; save();
   toast('Open the file to add it to your calendar.');
+};
+
+/* Push alerts: the same nudges as above, sent by LIFTR instead of the calendar */
+function pushCard() {
+  if (!pushSupported()) return '';
+  const on = pushState().on;
+  return `
+    <div class="row between" style="border-top:1px solid var(--line, #D4CEE9);padding-top:12px">
+      <span class="stack-sm" style="flex:1;min-width:0"><b style="font-size:15px">Phone alerts</b>
+        <span class="t-sm">${on ? 'On. LIFTR sends these nudges at the times above.' : 'Get these nudges as alerts, no calendar needed. Sends the times and wording above to LIFTR, nothing else.'}</span></span>
+      <button class="btn xs" data-act="${on ? 'pushOff' : 'pushOn'}">${icon('bell', 15, 2)}${on ? 'Turn off' : 'Turn on'}</button>
+    </div>`;
+}
+let pushBusy = false;
+actions.pushOn = async () => {
+  if (pushBusy) return; pushBusy = true;
+  try {
+    await enablePush(suggestions());
+    toast(`Alerts on. ${friendName()} will nudge you.`);
+  } catch (e) {
+    toast(e.message || 'Couldn’t turn on alerts.');
+  } finally { pushBusy = false; rerender(true); }
+};
+actions.pushOff = async () => {
+  if (pushBusy) return; pushBusy = true;
+  try {
+    await disablePush();
+    toast('Alerts off.');
+  } catch (e) {
+    toast(e.message || 'Couldn’t turn off alerts.');
+  } finally { pushBusy = false; rerender(true); }
 };
 
 /* ---------- LIFTR Care ---------- */
@@ -433,7 +466,10 @@ actions.startNight = () => {
   S.nightDraft = null; save();
   toast(`Have fun. Your limit tonight is ${d.limit}.`); go('home');
 };
-actions.endNight = () => { toast(`Home safe. ${friendName()} will check in tomorrow.`); go('home'); };
+actions.endNight = () => {
+  const n = activeNight();
+  if (n) { n.endedAt = new Date().toISOString(); save(); }
+  toast(`Home safe. ${friendName()} will check in tomorrow.`); go('home'); };
 
 /* ---------- Settings ---------- */
 screens.settings = () => {
@@ -463,7 +499,7 @@ screens.settings = () => {
     ${row('loadDemo', 'sparkles', 'Load demo data', 'See LIFTR with 6 weeks of sample logs')}
     ${row('deleteAll', 'trash', 'Delete everything', 'Start over from the beginning')}
   </div>
-  <p class="t-sm center">Your data stays on this phone. LIFTR is a support tool, not medical care.<br>In an emergency, call 911.</p>
+  <p class="t-sm center">Your logs stay on this phone. Coach messages and alert times you turn on go to LIFTR’s server. LIFTR is a support tool, not medical care.<br>In an emergency, call 911.</p>
 </main>
 ${nav(null)}`;
 };

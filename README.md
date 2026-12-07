@@ -61,7 +61,7 @@ They live at the top of `styles.css`. The town pictures are in `assets/city/`.
 
 | Topic | How it works now |
 |---|---|
-| User data | Saved on each person's own phone (no accounts, no database). Clearing the browser deletes it. Settings has "Download my data". |
+| User data | Logs are saved on each person's own phone (no accounts). Coach messages (with the name, reason and today's count) go to the server and to Anthropic to get a reply. Phone alert times go to the server if alerts are turned on. Clearing the browser deletes the rest. Settings has "Download my data". |
 | Photo / video reminder | Stays on the phone. Never uploaded. |
 | Inviting a supporter | Sends an iMessage with a link. They write one note, it comes back to you by iMessage, you tap **Save**. No app or account for them. |
 | iPhone home-screen app | iPhone keeps home-screen apps separate from Safari. If a note link opens in Safari, tap **Copy note**, then in LIFTR go to **Circle → Paste a note**. |
@@ -86,3 +86,17 @@ They live at the top of `styles.css`. The town pictures are in `assets/city/`.
 - `api/coach.js`: the AI coach (runs on Vercel)
 - `api/vote.js`: counts the LIFTR Care interest votes (runs on Vercel)
 - `assets/`: friends, logo, icons
+
+## Phone alerts (push reminders)
+
+Check-ins → **Phone alerts → Turn on** sends the nudges shown above as real alerts, so no calendar file is needed.
+
+- **iPhone:** works only after **Share → Add to Home Screen** (iOS 16.4 or newer), opened from the Home Screen icon.
+- **What leaves the phone:** only the reminder times, their wording (neutral words in private mode), the phone's time zone and its push address. Logs stay on the phone.
+- **Setup in Vercel** (Settings → Environment Variables), then redeploy:
+  - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: make a pair with `npx web-push generate-vapid-keys`.
+  - `CRON_SECRET`: any long random string. Vercel sends it to `/api/push-cron`.
+  - Optional `VAPID_SUBJECT` (default `mailto:contact@liftr.world`).
+  - Upstash Redis connected (same database as the votes).
+- **Timing:** `vercel.json` runs `/api/push-cron` every 15 minutes, so an alert arrives within 15 minutes after its time. Cron jobs this frequent need the Vercel Pro plan; the Hobby plan only allows once a day.
+- Run the scheduler tests with `npm test`.
