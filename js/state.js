@@ -322,8 +322,8 @@ export function weekBars() {
 export function activeNight() {
   const k = dayKey();
   const y = dayKey(addDays(new Date(), -1));
-  const n = S.nights.find((x) => x.date === k || (x.date === y && new Date().getHours() < 6));
-  return n && !n.reviewed && !n.endedAt ? n : null;
+  const n = S.nights.find((x) => !x.endedAt && !x.reviewed && (x.date === k || (x.date === y && new Date().getHours() < 6)));
+  return n || null;
 }
 export function nightToReview() {
   const y = dayKey(addDays(new Date(), -1));

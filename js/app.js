@@ -72,6 +72,9 @@ document.addEventListener('keydown', (e) => {
   const el = e.target.closest('[data-enter]');
   if (el && actions[el.dataset.enter]) { e.preventDefault(); actions[el.dataset.enter](el, e); }
 });
+// Forms never reload the page; their buttons and Enter key run app actions instead.
+// (Done here, not with an inline onsubmit, so the Content-Security-Policy can block inline scripts.)
+document.addEventListener('submit', (e) => e.preventDefault());
 window.addEventListener('hashchange', () => render());
 window.addEventListener('storage', (e) => { if (e.key === 'liftr.v1') location.reload(); });
 

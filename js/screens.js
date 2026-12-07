@@ -563,7 +563,7 @@ screens.coach = () => {
   ${!pending ? `<div class="chips">${(showInsight ? ['Yes, plan a break', ...quick.slice(0, 3)] : quick).map((q) => `<button class="chip sm" data-act="quickSay" data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}
   <p class="t-sm center" style="font-size:12px">${fn()} is an AI friend, not a doctor. In an emergency, call 911.</p>
 </main>
-<form class="composer" onsubmit="return false">
+<form class="composer">
   <label class="sr-only" for="msg">Message ${fn()}</label>
   <input id="msg" placeholder="Message ${fn()}…" autocomplete="off" enterkeyhint="send" data-enter="sendChat">
   <button type="button" class="mic" data-act="chatMic" aria-label="Talk">${icon('mic', 20, 2)}</button>
