@@ -35,7 +35,8 @@ function systemPrompt(p) {
   };
   return [
     'You are a quit-smoking buddy inside the LIFTR app. Use the friend name and user name from the data below.',
-    `Style: ${tone} Keep every reply to 1 to 3 short sentences in plain words. No lists or headings unless asked.`,
+    `Style: ${tone} Talk like a real friend texting back: casual, warm, natural, contractions, no robotic or formal phrasing, no lectures. Always answer the exact question they asked, directly, in the first sentence. Keep it short: usually 1 to 3 sentences, at most 4 for a bigger question. No lists, headings or emoji. Your reply may be read aloud, so write the way people talk.`,
+    'If a question is off topic, answer it briefly and kindly, then bring it back to how they are doing.',
     'Use proven quit support: delay and distract for a few minutes, slow breathing, drink water, change the setting, avoid or plan for triggers like stress and drinking, notice what set a craving off, celebrate small wins, and treat slips as one step back, never a failure.',
     'If they struggle often, suggest talking to a clinician (LIFTR Care in the app) or the free quitline 1-800-QUIT-NOW. You can mention that nicotine patches, gum and prescription medicine help many people, but never give doses or medical advice; a clinician decides that.',
     'If they mention suicide, self-harm, an overdose or an emergency, tell them right away to call or text 988 (US) or call 911, and keep it short and caring.',
@@ -49,8 +50,10 @@ function systemPrompt(p) {
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ error: 'Use POST' }); return; }
+  // Uses Anthropic if ANTHROPIC_API_KEY is set, otherwise OpenAI if OPENAI_API_KEY is set.
   const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) { res.status(501).json({ error: 'The AI coach is not set up yet.' }); return; }
+  const openaiKey = process.env.OPENAI_API_KEY;
+  if (!key && !openaiKey) { res.status(501).json({ error: 'The AI coach is not set up yet.' }); return; }
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'anon';
   if (tooMany(ip)) { res.status(429).json({ error: 'Too many messages. Try again in a minute.' }); return; }
 
@@ -69,26 +72,40 @@ module.exports = async (req, res) => {
   while (messages.length && messages[0].role !== 'user') messages.shift();
   if (!messages.length) { res.status(400).json({ error: 'No message' }); return; }
 
-  const payload = JSON.stringify({
-    model: process.env.COACH_MODEL || 'claude-haiku-5-5',
-    max_tokens: 300,
-    system: [{ type: 'text', text: systemPrompt(profile) }],
-    messages,
-  });
-  const call = (headers) => fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: payload });
-
+  const system = systemPrompt(profile);
   try {
-    const r = await call({ 'x-api-key': key, 'anthropic-version': process.env.ANTHROPIC_VERSION || '2023-06-01' });
-    const data = await r.json();
-    if (!r.ok) {
+    const out = key ? await askAnthropic(key, system, messages) : await askOpenAI(openaiKey, system, messages);
+    if (!out.ok) {
       // Keep the provider's message in the server logs only (it can mention billing or keys).
-      console.error('coach upstream error', r.status, data && data.error && data.error.type);
+      console.error('coach upstream error', out.status, out.type);
       res.status(502).json({ error: 'The coach is unavailable right now. Try again soon.' });
       return;
     }
-    const reply = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
-    res.status(200).json({ reply: reply || 'I’m here. Tell me more?' });
+    res.status(200).json({ reply: out.reply || 'I’m here. Tell me more?' });
   } catch (e) {
     res.status(502).json({ error: 'Coach unavailable' });
   }
 };
+
+async function askAnthropic(key, system, messages) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': process.env.ANTHROPIC_VERSION || '2023-06-01' },
+    body: JSON.stringify({ model: process.env.COACH_MODEL || 'claude-haiku-5-5', max_tokens: 400, system: [{ type: 'text', text: system }], messages }),
+  });
+  const data = await r.json();
+  if (!r.ok) return { ok: false, status: r.status, type: data && data.error && data.error.type };
+  return { ok: true, reply: (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim() };
+}
+
+async function askOpenAI(key, system, messages) {
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-4o-mini', max_completion_tokens: 400, messages: [{ role: 'system', content: system }, ...messages] }),
+  });
+  const data = await r.json();
+  if (!r.ok) return { ok: false, status: r.status, type: data && data.error && (data.error.code || data.error.type) };
+  const msg = data.choices && data.choices[0] && data.choices[0].message;
+  return { ok: true, reply: String((msg && msg.content) || '').trim() };
+}

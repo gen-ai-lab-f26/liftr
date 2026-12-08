@@ -51,13 +51,14 @@ It runs in the browser and installs to the phone's Home Screen like an app. Ther
 Phone (browser / Home Screen app)              Vercel
 ┌──────────────────────────────────┐         ┌───────────────────────────────┐
 │ index.html, styles.css, js/       │         │ api/coach.js     → Anthropic  │
+│ Voice mode plays coach audio      │         │ api/speak.js     → ElevenLabs │
 │ Logs, score, notes: localStorage  │ ──────▶ │ api/vote.js      → Upstash    │
 │ Photo / video reminder: IndexedDB │         │ api/push.js      → Upstash    │
 │ sw.js shows push alerts           │ ◀────── │ api/push-cron.js (every 15 m) │
 └──────────────────────────────────┘         └───────────────────────────────┘
 ```
 
-No build step. The app is plain HTML, CSS and ES modules. The server is four small Vercel functions.
+No build step. The app is plain HTML, CSS and ES modules. The server is five small Vercel functions.
 
 ## Run it locally
 
@@ -89,7 +90,10 @@ Then add these in **Vercel → Project → Settings → Environment Variables** 
 | Variable | Needed for | Notes |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | AI coach | Set a monthly spend limit in the Anthropic console. |
+| `OPENAI_API_KEY` | AI coach | Alternative to Anthropic, used only when `ANTHROPIC_API_KEY` is empty. Model: `OPENAI_MODEL` (default `gpt-4o-mini`). |
 | `COACH_MODEL` | AI coach | Optional. Default `claude-haiku-5-5`. |
+| `ELEVENLABS_API_KEY` | Coach voice | Natural voice for Voice mode. Without it, the phone's built-in voice is used. |
+| `ELEVENLABS_VOICE_ID` | Coach voice | Optional. Any voice ID from your ElevenLabs library. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone alerts | Make a pair with `npx web-push generate-vapid-keys`. |
 | `CRON_SECRET` | Phone alerts | Any long random string. Vercel sends it to the cron job. |
 | `VAPID_SUBJECT` | Phone alerts | Optional. Default `mailto:contact@liftr.world`. |
@@ -114,6 +118,7 @@ js/
   coach.js, charts.js, media.js, ui.js, config.js
 api/
   coach.js                AI coach (Anthropic)
+  speak.js                coach voice (ElevenLabs)
   vote.js                 LIFTR Care interest votes
   push.js, push-cron.js   phone alerts
   _schedule.js, _redis.js shared helpers (not routes)

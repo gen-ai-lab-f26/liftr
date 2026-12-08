@@ -546,15 +546,13 @@ screens.coach = () => {
   const bubble = (m) => (m.role === 'me'
     ? `<div class="msg me">${esc(m.text)}</div>`
     : `<div class="msg-row"><img class="mini" src="${headSrc()}" alt=""><div class="msg bot">${esc(m.text)}</div></div>`);
+  if (S.coachVoice) return voiceView();
   return `
 <main class="screen" style="padding-bottom:calc(170px + var(--safe-b))">
   <header class="topbar">
     <img class="avatar" src="${headSrc()}" alt="">
     <div class="grow stack-sm"><h1 class="t-h2">${fn()}</h1><span class="ai-tag" style="align-self:flex-start">${icon('sparkles', 12, 2.2)}AI coach</span></div>
-    <div class="seg" style="width:140px" role="tablist" aria-label="Talk mode">
-      <button class="${S.coachVoice ? '' : 'on'}" data-act="coachMode" data-v="text" role="tab" aria-selected="${!S.coachVoice}">Text</button>
-      <button class="${S.coachVoice ? 'on' : ''}" data-act="coachMode" data-v="voice" role="tab" aria-selected="${!!S.coachVoice}">Voice</button>
-    </div>
+    ${modeToggle()}
   </header>
   <div class="chat" id="chat">
     ${S.chat.map((m, i) => bubble(m) + (i === 0 ? insight : '')).join('')}
@@ -571,7 +569,65 @@ screens.coach = () => {
 </form>
 ${nav('coach')}`;
 };
+function modeToggle() {
+  return `<div class="seg" style="width:140px" role="tablist" aria-label="Talk mode">
+      <button class="${S.coachVoice ? '' : 'on'}" data-act="coachMode" data-v="text" role="tab" aria-selected="${!S.coachVoice}">Text</button>
+      <button class="${S.coachVoice ? 'on' : ''}" data-act="coachMode" data-v="voice" role="tab" aria-selected="${!!S.coachVoice}">Voice</button>
+    </div>`;
+}
+
+/* ---------- Voice mode: one big circle with the friend, like a call ---------- */
+let voiceState = 'idle'; // idle | listening | thinking | speaking
+const canListen = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+function voiceLabel() {
+  return {
+    idle: canListen() ? 'Tap to talk' : 'Type below to talk',
+    listening: 'Listening…',
+    thinking: `${fn()} is thinking…`,
+    speaking: `${fn()} is talking · tap to stop`,
+  }[voiceState];
+}
+function voiceView() {
+  const last = [...S.chat].reverse().find((m) => m.role === 'bot');
+  return `
+<main class="screen voice-screen" style="padding-bottom:calc(120px + var(--safe-b))">
+  <header class="topbar">
+    <div class="grow stack-sm"><h1 class="t-h2">${fn()}</h1><span class="ai-tag" style="align-self:flex-start">${icon('sparkles', 12, 2.2)}AI coach</span></div>
+    ${modeToggle()}
+  </header>
+  <div class="voice-stage">
+    <button class="voice-orb ${voiceState}" id="vorb" data-act="voiceOrb" aria-label="${esc(voiceLabel())}">
+      <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+      <span class="core"><img src="${headSrc()}" alt=""></span>
+    </button>
+    <p class="voice-status" id="vstatus" aria-live="polite">${esc(voiceLabel())}</p>
+    <p class="voice-caption" id="vcaption">${last ? esc(last.text) : ''}</p>
+  </div>
+  <div class="voice-controls">
+    ${canListen()
+    ? `<button class="voice-mic ${voiceState === 'listening' ? 'live' : ''}" id="vmic" data-act="voiceTalk" aria-label="Talk to ${fn()}">${icon('mic', 30, 2)}</button>`
+    : `<form class="composer voice-type"><label class="sr-only" for="msg">Message ${fn()}</label>
+        <input id="msg" placeholder="Say something to ${fn()}…" autocomplete="off" enterkeyhint="send" data-enter="sendChat">
+        <button type="button" class="send" data-act="sendChat" aria-label="Send">${icon('send', 18, 2.2)}</button></form>`}
+  </div>
+  <p class="t-sm center" style="font-size:12px">${fn()} is an AI friend, not a doctor. In an emergency, call 911.</p>
+</main>
+${nav('coach')}`;
+}
+function setVoice(state) {
+  voiceState = state;
+  const orb = document.getElementById('vorb');
+  if (!orb) return;
+  orb.className = `voice-orb ${state}`;
+  orb.setAttribute('aria-label', voiceLabel());
+  const st = document.getElementById('vstatus'); if (st) st.textContent = voiceLabel();
+  const mic = document.getElementById('vmic'); if (mic) mic.classList.toggle('live', state === 'listening');
+  if (state !== 'speaking') orb.style.setProperty('--amp', '0');
+}
+function setCaption(text) { const c = document.getElementById('vcaption'); if (c) c.textContent = text; }
+
 mounts.coach = () => {
+  if (S.coachVoice) { setVoice(voiceState); return; }
   window.scrollTo(0, document.body.scrollHeight);
   if (S.coachPrompt) { const v = S.coachPrompt; S.coachPrompt = ''; save(); sendChat(v); }
 };
@@ -580,13 +636,81 @@ async function sendChat(text) {
   if (!v || pending) return;
   S.chat.push({ role: 'me', text: v.slice(0, 600), at: new Date().toISOString() });
   if (S.chat.length > 80) S.chat = S.chat.slice(-80);
-  pending = true; save(); rerender(); window.scrollTo(0, document.body.scrollHeight);
+  pending = true; save();
+  if (S.coachVoice) { setVoice('thinking'); setCaption(`“${v}”`); } else { rerender(); window.scrollTo(0, document.body.scrollHeight); }
   const r = await coachReply(S.chat, ctx());
   pending = false;
   S.chat.push({ role: 'bot', text: r.text, at: new Date().toISOString() });
   save();
+  if (S.coachVoice) {
+    if (location.hash.startsWith('#/coach')) { setCaption(r.text); speak(r.text); } else voiceState = 'idle';
+    return;
+  }
   if (location.hash.startsWith('#/coach')) { rerender(); window.scrollTo(0, document.body.scrollHeight); }
-  if (S.coachVoice && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(r.text)); } catch (e) { /* ignore */ } }
+}
+
+// Natural voice from ElevenLabs (/api/speak); the phone's own voice only if that isn't available.
+// One shared <audio> element, unlocked on a tap, so iPhones allow it to play after the reply arrives.
+let player = null;
+let audioCtx = null;
+let meter = null;
+function unlockAudio() {
+  if (!player) { player = new Audio(); player.playsInline = true; }
+  try { player.muted = true; const p = player.play(); if (p) p.catch(() => {}); player.pause(); player.muted = false; } catch (e) { /* ignore */ }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && !audioCtx) {
+      audioCtx = new AC();
+      const src = audioCtx.createMediaElementSource(player);
+      meter = audioCtx.createAnalyser(); meter.fftSize = 256;
+      src.connect(meter); meter.connect(audioCtx.destination);
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) { meter = null; }
+}
+function animateLevel() {
+  const orb = document.getElementById('vorb');
+  if (!orb || voiceState !== 'speaking') return;
+  if (meter) {
+    const buf = new Uint8Array(meter.frequencyBinCount);
+    meter.getByteFrequencyData(buf);
+    const avg = buf.reduce((a, b) => a + b, 0) / buf.length / 255;
+    orb.style.setProperty('--amp', Math.min(1, avg * 2.2).toFixed(3));
+  }
+  requestAnimationFrame(animateLevel);
+}
+function stopSpeaking() {
+  try { if (player) player.pause(); } catch (e) { /* ignore */ }
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  setVoice('idle');
+}
+async function speak(text) {
+  stopSpeaking();
+  setVoice('thinking');
+  try {
+    const res = await fetch('/api/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+    if (res.ok && (res.headers.get('content-type') || '').startsWith('audio/')) {
+      if (!player) { player = new Audio(); player.playsInline = true; }
+      if (player.src && player.src.startsWith('blob:')) URL.revokeObjectURL(player.src);
+      player.src = URL.createObjectURL(await res.blob());
+      if (audioCtx && audioCtx.state !== 'running') { try { await audioCtx.resume(); } catch (e) { /* ignore */ } }
+      player.onended = () => setVoice('idle');
+      player.onerror = () => setVoice('idle');
+      await player.play();
+      setVoice('speaking'); animateLevel();
+      return;
+    }
+  } catch (e) { /* fall back below */ }
+  try {
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.onend = () => setVoice('idle'); u.onerror = () => setVoice('idle');
+      speechSynthesis.speak(u);
+      setVoice('speaking');
+      return;
+    }
+  } catch (e) { /* ignore */ }
+  setVoice('idle');
 }
 actions.sendChat = () => { const i = document.getElementById('msg'); if (!i) return; const v = i.value; i.value = ''; sendChat(v); };
 actions.quickSay = (el) => {
@@ -594,7 +718,31 @@ actions.quickSay = (el) => {
   if (v === 'Yes, plan a break') { sendChat('Yes, help me plan a break for my toughest time.'); return; }
   sendChat(v);
 };
-actions.coachMode = (el) => { S.coachVoice = el.dataset.v === 'voice'; save(); rerender(); if (S.coachVoice) toast(`${friendName()} will read replies out loud.`); };
+actions.coachMode = (el) => {
+  const voice = el.dataset.v === 'voice';
+  if (!voice) stopSpeaking();
+  S.coachVoice = voice; voiceState = 'idle'; save(); rerender();
+  if (voice) unlockAudio();
+};
+let recognizer = null;
+actions.voiceTalk = () => {
+  unlockAudio();
+  if (voiceState === 'speaking') { stopSpeaking(); return; }
+  if (voiceState === 'listening') { try { recognizer && recognizer.stop(); } catch (e) { /* ignore */ } return; }
+  if (pending) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Voice input isn’t available here. Type instead.'); return; }
+  recognizer = new SR(); recognizer.lang = 'en-US'; recognizer.interimResults = true;
+  let heard = '';
+  recognizer.onresult = (e) => {
+    heard = Array.from(e.results).map((r) => r[0].transcript).join(' ');
+    setCaption(`“${heard}”`);
+  };
+  recognizer.onerror = (e) => { setVoice('idle'); if (e.error !== 'aborted' && e.error !== 'no-speech') toast('Didn’t catch that. Try again.'); };
+  recognizer.onend = () => { recognizer = null; if (heard.trim()) sendChat(heard); else if (voiceState === 'listening') setVoice('idle'); };
+  try { recognizer.start(); setVoice('listening'); } catch (e) { setVoice('idle'); }
+};
+actions.voiceOrb = () => actions.voiceTalk();
 actions.chatMic = () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { toast('Voice isn’t available here. Type instead.'); return; }
