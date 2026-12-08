@@ -38,7 +38,7 @@ It runs in the browser and installs to the phone's Home Screen like an app. Ther
 | **One-tap logging** | Log a cigarette, vape or pouch in one tap, then tag what set it off. No judgment, and a slip never resets your progress. |
 | **Craving help** | A one-minute guided breather with your friend, your reason for quitting, and quick ideas when the urge won't pass. |
 | **AI coach** | A friend who knows your pace, triggers and toughest time of day. Short, warm replies. Never gives medical doses, and points to 988 or 911 in a crisis. |
-| **LIFTR Score** | 300 to 850, built 70% from your last 3 months and 30% from day one, so steady progress counts and one slip only nudges it. |
+| **LIFTR Score** | 0 to 100, with 5 levels from Starting out to Thriving. 100 means smoke-free every day. Recent weeks count most, so one slip only nudges it. |
 | **Money saved** | What you've kept in your pocket since day one. |
 | **Circle** | Invite supporters by iMessage. They write you a note that comes back when you need it. No app or account for them. |
 | **Phone alerts** | Optional nudges just before your toughest times, sent as push alerts at your local time. Private mode keeps the wording neutral. |

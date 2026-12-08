@@ -782,16 +782,14 @@ screens.progress = () => {
     <div style="position:relative;margin:4px 8px 0">
       ${gauge(s.score)}
       <div style="position:absolute;left:0;right:0;bottom:30px;text-align:center;display:flex;flex-direction:column;gap:2px;align-items:center">
-        <span style="font-size:48px;font-weight:700;letter-spacing:-0.03em;line-height:1">${s.score}</span>
-        <span style="font-size:15px;font-weight:700;color:var(--purple-deep)">${s.band.name}</span>
-        <span class="t-sm">${!s.tracked ? 'Your starting point' : s.next ? `${s.toNext} points to ${s.next.name}` : 'Top band. Keep it going!'}</span>
+        <span style="font-size:48px;font-weight:700;letter-spacing:-0.03em;line-height:1">${s.score}<span style="font-size:20px;color:var(--ink-2);font-weight:600">/100</span></span>
+        <span style="font-size:15px;font-weight:700;color:var(--purple-deep)">Level ${s.level} of ${s.levels} · ${s.band.name}</span>
+        <span class="t-sm">${!s.tracked ? 'Your first score comes tomorrow' : s.next ? `${s.toNext} more to reach ${s.next.name}` : 'Top level. Keep it going!'}</span>
       </div>
     </div>
     <div class="stack-sm" style="margin-top:4px">
-      <span class="t-xs">How it’s built</span>
-      <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;gap:3px"><span style="flex:7;background:var(--purple)"></span><span style="flex:3;background:var(--lav-4)"></span></div>
-      <div class="row between"><span class="t-sm"><b style="color:var(--ink)">70%</b> your last 3 months</span><span class="t-sm"><b style="color:var(--ink)">30%</b> since day one</span></div>
-      <p class="t-sm">Fewer than before = higher score. A slip nudges it down a little. It never wipes it out.</p>
+      <span class="t-xs">How it works</span>
+      <p class="t-sm"><b style="color:var(--ink)">100</b> means smoke-free every day. The more you cut back from before, the higher it goes. Recent weeks count most, and one slip only nudges it down.</p>
     </div>
   </section>
 

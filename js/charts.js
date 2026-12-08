@@ -12,20 +12,20 @@ function grad(id, a = P, b = B, vertical = false) {
   return `<linearGradient id="${id}" x1="0" y1="0" x2="${vertical ? 0 : 1}" y2="${vertical ? 1 : 0}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 }
 
-/* Semicircle score gauge, 300 to 850 */
+/* Semicircle score gauge, 0 to 100 */
 export function gauge(score, id = 'g') {
-  const min = 300; const max = 850;
+  const min = 0; const max = 100;
   const f = Math.max(0, Math.min(1, (score - min) / (max - min)));
   const cx = 150; const cy = 150; const r = 118;
   const pt = (t) => [cx + r * Math.cos(Math.PI - t * Math.PI), cy - r * Math.sin(Math.PI - t * Math.PI)];
   const [x0, y0] = pt(0); const [x1, y1] = pt(1); const [xv, yv] = pt(f);
-  return `<svg class="chart" viewBox="0 0 300 176" role="img" aria-label="LIFTR Score ${score} out of 850">
+  return `<svg class="chart" viewBox="0 0 300 176" role="img" aria-label="LIFTR Score ${score} out of 100">
   <defs>${grad(`${id}a`)}</defs>
   <path d="M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}" fill="none" stroke="${LAV}" stroke-width="22" stroke-linecap="round"/>
   ${f > 0.001 ? `<path d="M${x0} ${y0} A${r} ${r} 0 0 1 ${xv.toFixed(2)} ${yv.toFixed(2)}" fill="none" stroke="url(#${id}a)" stroke-width="22" stroke-linecap="round"/>` : ''}
   <circle cx="${xv.toFixed(2)}" cy="${yv.toFixed(2)}" r="13" fill="#FFFFFF" stroke="${PD}" stroke-width="4"/>
-  <text x="${x0}" y="174" text-anchor="middle" font-size="12" font-weight="600" fill="${MUTED}">300</text>
-  <text x="${x1}" y="174" text-anchor="middle" font-size="12" font-weight="600" fill="${MUTED}">850</text>
+  <text x="${x0}" y="174" text-anchor="middle" font-size="12" font-weight="600" fill="${MUTED}">0</text>
+  <text x="${x1}" y="174" text-anchor="middle" font-size="12" font-weight="600" fill="${MUTED}">100</text>
 </svg>`;
 }
 
@@ -34,9 +34,9 @@ export function lineChart(points, id = 'l') {
   const W = 320; const H = 160; const L = 36; const R = 14; const T = 26; const Bt = 26;
   if (!points.length) return '';
   const vals = points.map((p) => p.value);
-  let lo = Math.min(...vals) - 30; let hi = Math.max(...vals) + 30;
-  lo = Math.max(300, Math.floor(lo / 20) * 20); hi = Math.min(850, Math.ceil(hi / 20) * 20);
-  if (hi - lo < 60) hi = lo + 60;
+  let lo = Math.min(...vals) - 10; let hi = Math.max(...vals) + 10;
+  lo = Math.max(0, Math.floor(lo / 10) * 10); hi = Math.min(100, Math.ceil(hi / 10) * 10);
+  if (hi - lo < 20) { if (lo + 20 <= 100) hi = lo + 20; else lo = hi - 20; }
   const x = (i) => L + (i * (W - L - R)) / Math.max(1, points.length - 1);
   const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - Bt);
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`).join(' ');

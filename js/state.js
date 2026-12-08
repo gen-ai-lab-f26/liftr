@@ -22,11 +22,12 @@ export const REASONS = [
 export const DEFAULT_TRIGGERS = ['Stress', 'Drinking or out', 'After meals', 'Coffee', 'Work breaks', 'Bored', 'With friends'];
 export const TRIED = ['Not yet', 'Cold turkey', 'Patches or gum', 'An app', 'Medicine', 'Vaping instead'];
 export const BANDS = [
-  { min: 300, max: 449, name: 'Starting out', energy: 'Tired' },
-  { min: 450, max: 579, name: 'Cutting down', energy: 'Awake' },
-  { min: 580, max: 669, name: 'Recovering', energy: 'Steady' },
-  { min: 670, max: 749, name: 'Healthy', energy: 'Strong' },
-  { min: 750, max: 850, name: 'Thriving', energy: 'Thriving' },
+  // LIFTR Score is 0 to 100: how much you've cut back. 100 = smoke-free every day.
+  { min: 0, max: 24, name: 'Starting out', energy: 'Tired' },
+  { min: 25, max: 49, name: 'Cutting down', energy: 'Awake' },
+  { min: 50, max: 64, name: 'Recovering', energy: 'Steady' },
+  { min: 65, max: 79, name: 'Healthy', energy: 'Strong' },
+  { min: 80, max: 100, name: 'Thriving', energy: 'Thriving' },
 ];
 export const BUCKETS = [
   { id: 'early', label: '12–6a', long: '12–6 am', from: 0, to: 6 },
@@ -215,7 +216,7 @@ function ratio(key) {
 }
 // Only finished days count, so the score updates each morning.
 export function scoreAt(date = new Date()) {
-  if (!S.startedAt) return 300;
+  if (!S.startedAt) return 0;
   const start = startOfDay(new Date(S.startedAt));
   const end = startOfDay(date);
   const all = [];
@@ -228,10 +229,10 @@ export function scoreAt(date = new Date()) {
     all.push(r);
     if (d >= recentFrom) recent.push(r);
   }
-  if (!all.length) return 300;
+  if (!all.length) return 0;
   const avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
   const f = 0.7 * avg(recent.length ? recent : all) + 0.3 * avg(all);
-  return Math.round(300 + 550 * Math.max(0, Math.min(1, f)));
+  return Math.round(100 * Math.max(0, Math.min(1, f)));
 }
 export function band(score) { return BANDS.find((b) => score >= b.min && score <= b.max) || BANDS[0]; }
 export function bandIndex(score) { return Math.max(0, BANDS.indexOf(band(score))); }
@@ -248,7 +249,7 @@ export function scoreInfo() {
   const i = BANDS.indexOf(b);
   const next = BANDS[i + 1];
   const days = finishedDays();
-  return { score: now, delta: now - before, showDelta: dayNumber() > 7 && days > 0, band: b, next, toNext: next ? next.min - now : 0, tracked: days > 0 };
+  return { score: now, level: i + 1, levels: BANDS.length, delta: now - before, showDelta: dayNumber() > 7 && days > 0, band: b, next, toNext: next ? next.min - now : 0, tracked: days > 0 };
 }
 export function weeklyScores(weeks = 6) {
   const out = [];
@@ -266,7 +267,7 @@ export function mood() {
   if (t.count > t.limit && t.limit >= 0 && t.count > 0) return 'tired';
   const y = dayKey(addDays(new Date(), -1));
   if (t.count === 0 && isTracked(y) && countOn(y) > limitOn(addDays(new Date(), -1))) return 'tired';
-  if (s >= 580 && t.count <= t.limit) return 'great';
+  if (s >= 50 && t.count <= t.limit) return 'great';
   return 'ok';
 }
 export function moodLine() {
