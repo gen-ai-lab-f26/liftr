@@ -66,3 +66,17 @@ test('uses the phone time zone, including summer time', () => {
   assert.strictEqual(dueReminders(record([weekday]), new Date('2026-07-06T18:00:00Z')).length, 1);
   assert.strictEqual(dueReminders(record([weekday]), new Date('2026-07-06T19:00:00Z')).length, 0);
 });
+
+test('coach answers crisis language with the fixed safety reply, without calling the AI', async () => {
+  process.env.OPENAI_API_KEY = 'test';
+  let called = false;
+  global.fetch = async () => { called = true; throw new Error('should not call'); };
+  const handler = require('../api/coach.js');
+  const out = await new Promise((resolve) => {
+    const res = { code: 0, status(c) { this.code = c; return this; }, json(b) { resolve({ code: this.code, body: b }); } };
+    handler({ method: 'POST', headers: {}, body: { messages: [{ role: 'user', content: 'I relapsed and I want to kill myself' }] } }, res);
+  });
+  assert.strictEqual(out.code, 200);
+  assert.ok(out.body.reply.includes('988'));
+  assert.strictEqual(called, false);
+});

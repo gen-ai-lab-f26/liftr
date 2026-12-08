@@ -48,6 +48,9 @@ function systemPrompt(p) {
   ].join('\n');
 }
 
+const CRISIS = /(suicid|kill myself|end my life|want to die|hurt myself|self[- ]?harm|overdos)/i;
+const CRISIS_REPLY = 'I’m really glad you told me. Please talk to someone right now: call or text 988 (Suicide & Crisis Lifeline, US). If you’re in danger, call 911. I’m here too.';
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ error: 'Use POST' }); return; }
   // Uses Anthropic if ANTHROPIC_API_KEY is set, otherwise OpenAI if OPENAI_API_KEY is set.
@@ -71,6 +74,10 @@ module.exports = async (req, res) => {
   });
   while (messages.length && messages[0].role !== 'user') messages.shift();
   if (!messages.length) { res.status(400).json({ error: 'No message' }); return; }
+
+  // Crisis language gets a fixed safety reply from code, never a model-written one.
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+  if (lastUser && CRISIS.test(lastUser.content)) { res.status(200).json({ reply: CRISIS_REPLY, safety: true }); return; }
 
   const system = systemPrompt(profile);
   try {
