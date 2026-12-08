@@ -6,7 +6,7 @@ title: LIFTR — your best friend in quitting smoking
 
 **Your best friend in quitting smoking.** Pick a friend, set your pace, and keep your reason close.
 
-[**Open the app →**](https://liftr-web-five.vercel.app) · [Product brief (INTENT.md)](https://github.com/Auraflow26/liftr/blob/main/INTENT.md) · [Testing log (TEST_LOG.md)](https://github.com/Auraflow26/liftr/blob/main/TEST_LOG.md)
+[**Open the app →**](https://liftr-web-five.vercel.app) · [Product brief (INTENT.md)](https://github.com/gen-ai-lab-f26/liftr/blob/main/INTENT.md) · [Testing log (TEST_LOG.md)](https://github.com/gen-ai-lab-f26/liftr/blob/main/TEST_LOG.md)
 
 <p>
   <img src="screenshots/home.png" alt="Home" width="190">

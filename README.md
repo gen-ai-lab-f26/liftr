@@ -10,7 +10,7 @@ Pick a friend, set your pace, and keep your reason close.
 
 [**Open the app →**](https://liftr-web-five.vercel.app) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Run it](#run-it-locally) &nbsp;·&nbsp; [Deploy](#deploy) &nbsp;·&nbsp; [Privacy](#privacy-and-safety)
 
-[![Tests](https://github.com/Auraflow26/liftr/actions/workflows/test.yml/badge.svg)](https://github.com/Auraflow26/liftr/actions/workflows/test.yml)
+[![Tests](https://github.com/gen-ai-lab-f26/liftr/actions/workflows/test.yml/badge.svg)](https://github.com/gen-ai-lab-f26/liftr/actions/workflows/test.yml)
 ![Platform](https://img.shields.io/badge/platform-web%20%7C%20PWA-6650B0)
 ![Hosting](https://img.shields.io/badge/hosted%20on-Vercel-0A0E24)
 
@@ -65,7 +65,7 @@ No build step. The app is plain HTML, CSS and ES modules. The server is five sma
 You need Node 20 or newer.
 
 ```sh
-git clone https://github.com/Auraflow26/liftr.git
+git clone https://github.com/gen-ai-lab-f26/liftr.git
 cd liftr
 npm install
 npx vercel dev          # serves the app and the api/ functions
