@@ -104,6 +104,7 @@ screens.home = () => {
 
   return `
 <main class="screen">
+  ${S.demo ? `<div class="demo-bar" role="note"><span>You’re exploring a demo. This is Alex’s sample app.</span><button class="btn sm" data-act="startOwn">Start my own</button></div>` : ''}
   <header class="topbar">
     <button class="avatar" data-go="settings" aria-label="You and ${fn()}"><img src="${headSrc()}" alt=""></button>
     <div class="grow">

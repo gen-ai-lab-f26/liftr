@@ -338,6 +338,7 @@ export function demoState() {
   const s = freshState();
   const start = startOfDay(addDays(new Date(), -40));
   s.onboarded = true;
+  s.demo = true;
   s.startedAt = start.toISOString();
   s.user.name = 'Alex';
   s.friend = { id: 'smart', name: 'Milo' };

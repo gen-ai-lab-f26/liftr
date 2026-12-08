@@ -523,3 +523,8 @@ a { color: var(--purple-deep); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes talk { from { transform: translateY(0) scale(1); } to { transform: translateY(-3px) scale(1.02); } }
 @media (prefers-reduced-motion: reduce) { .voice-orb *, .voice-orb { animation: none !important; transition: none !important; } }
+
+/* Demo banner */
+.demo-bar { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 10px 12px; border-radius: 14px;
+  background: var(--lav, #F3F1F9); border: 1px solid var(--line, #D4CEE9); font-size: 13px; color: var(--ink-2, #3A3E55); margin-bottom: 8px; }
+.demo-bar .btn.sm { width: auto; min-height: 34px; padding: 6px 12px; font-size: 13px; white-space: nowrap; flex: none; }

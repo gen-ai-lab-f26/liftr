@@ -496,7 +496,7 @@ screens.settings = () => {
   </div>
   <div class="list">
     ${row('exportData', 'download', 'Download my data', 'A copy of everything on this phone')}
-    ${row('loadDemo', 'sparkles', 'Load demo data', 'See LIFTR with 6 weeks of sample logs')}
+    ${S.demo ? row('startOwn', 'sparkles', 'Start my own', 'Leave the demo and sign up') : row('loadDemo', 'sparkles', 'Load demo data', 'See LIFTR with 6 weeks of sample logs')}
     ${row('deleteAll', 'trash', 'Delete everything', 'Start over from the beginning')}
   </div>
   <p class="t-sm center">Your logs stay on this phone. Coach messages and alert times you turn on go to LIFTR’s server. LIFTR is a support tool, not medical care.<br>In an emergency, call 911.</p>
@@ -519,6 +519,11 @@ actions.loadDemo = () => {
   openSheet(`<h2 class="t-h2">Load demo data?</h2><p class="t-body muted">This replaces what’s on this phone with Alex’s sample app.</p>
   <button class="btn" data-act="confirmDemo">Load demo</button><button class="btn ghost" data-act="closeSheet">Cancel</button>`, 'Load demo');
 };
+actions.startOwn = () => {
+  openSheet(`<h2 class="t-h2">Start your own LIFTR?</h2><p class="t-body muted">This clears Alex’s sample data and takes you to sign-up. Nothing of yours is lost.</p>
+  <button class="btn" data-act="confirmStartOwn">Start my own</button><button class="btn ghost" data-act="closeSheet">Keep exploring</button>`, 'Start my own');
+};
+actions.confirmStartOwn = async () => { await clearMedia(); resetState(); closeSheet(); go('welcome'); };
 actions.confirmDemo = () => { replaceState(demoState()); closeSheet(); toast('Demo loaded.'); go('home'); };
 actions.deleteAll = () => {
   openSheet(`<h2 class="t-h2">Delete everything?</h2><p class="t-body muted">Your logs, notes, photo and answers are removed from this phone. This can’t be undone.</p>
