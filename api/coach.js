@@ -105,7 +105,7 @@ async function askOpenAI(key, system, messages) {
     body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-4o-mini', max_completion_tokens: 400, messages: [{ role: 'system', content: system }, ...messages] }),
   });
   const data = await r.json();
-  if (!r.ok) return { ok: false, status: r.status, type: data && data.error && (data.error.code || data.error.type) };
+  if (!r.ok) return { ok: false, status: r.status, type: data && data.error && `${data.error.code || data.error.type}: ${String(data.error.message || '').slice(0, 200)}` };
   const msg = data.choices && data.choices[0] && data.choices[0].message;
   return { ok: true, reply: String((msg && msg.content) || '').trim() };
 }
